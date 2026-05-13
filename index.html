@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vedika AI - Live Omni</title>
+    <title>Vedika AI - Live</title>
     
-    <!-- RecordRTC Library (WAV फॉर्मेट के लिए) -->
+    <!-- RecordRTC Library (For WAV format) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/RecordRTC/5.6.2/RecordRTC.min.js"></script>
     
     <style>
@@ -13,7 +13,6 @@
             --glass-bg: rgba(20, 20, 35, 0.4);
             --glass-border: rgba(255, 255, 255, 0.15);
             --accent-glow: #00e5ff;
-            --accent-dark: #0077ff;
         }
 
         body {
@@ -30,7 +29,6 @@
             overflow: hidden;
         }
 
-        /* उन्नत लिक्विड ग्लास मोरफिस्म कार्ड */
         .glass-card {
             background: var(--glass-bg);
             backdrop-filter: blur(25px);
@@ -45,7 +43,6 @@
             position: relative;
         }
 
-        /* परमिशन बैनर */
         #permission-banner {
             background: rgba(255, 0, 0, 0.2);
             border: 1px solid rgba(255, 0, 0, 0.4);
@@ -57,7 +54,6 @@
             display: none;
         }
 
-        /* वेदिका AI लोगो एनिमेशन */
         .logo-container {
             position: relative;
             width: 130px;
@@ -65,24 +61,16 @@
             margin: 0 auto 25px;
         }
 
-        .logo-circle {
+        .logo-image {
             width: 100%;
             height: 100%;
             border-radius: 50%;
-            background: linear-gradient(135deg, var(--accent-glow), var(--accent-dark));
+            object-fit: cover;
             box-shadow: 0 0 40px rgba(0, 229, 255, 0.4);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 800;
-            font-size: 26px;
-            letter-spacing: 1px;
-            text-shadow: 0 2px 5px rgba(0,0,0,0.3);
-            z-index: 2;
             position: relative;
+            z-index: 2;
         }
 
-        /* लाइव पल्स एनिमेशन */
         .pulse {
             position: absolute;
             top: 0; left: 0; right: 0; bottom: 0;
@@ -110,7 +98,6 @@
             min-height: 20px;
         }
 
-        /* रिकॉर्डिंग बटन */
         .mic-btn {
             background: rgba(255, 255, 255, 0.9);
             border: none;
@@ -149,7 +136,6 @@
             fill: white;
         }
 
-        /* विज़ुअलाइज़र */
         .visualizer {
             display: flex;
             justify-content: center;
@@ -173,28 +159,23 @@
             50% { height: 35px; }
         }
 
-        /* ऑडियो प्लेयर छिपा हुआ है */
-        #audio-player {
-            display: none;
-        }
-
     </style>
 </head>
 <body>
 
     <div class="glass-card">
-        <div id="permission-banner">कृपया ब्राउज़र सेटिंग में माइक्रोफ़ोन की अनुमति दें।</div>
+        <div id="permission-banner">Please allow microphone access in browser settings.</div>
         
         <div class="logo-container">
             <div class="pulse" id="pulse-bg" style="display:none;"></div>
-            <div class="logo-circle">VEDIKA</div>
+            <!-- Your Custom Logo Applied Here -->
+            <img src="https://i.ibb.co/tPCDFwYD/Blue-and-Black-Minimalist-Brand-Logo-20260426-113813-0000.png" alt="Vedika AI" class="logo-image">
         </div>
         
-        <h2>वेदिका AI</h2>
-        <div class="status" id="status-text">बात करने के लिए माइक बटन दबाएं</div>
+        <h2>Vedika AI</h2>
+        <div class="status" id="status-text">Tap mic to start</div>
 
-        <!-- आपका मौजूदा बटन जिसे हमने सुरक्षित रखा है और बेहतर बनाया है -->
-        <button class="mic-btn" id="mic-btn" onclick="toggleRecording()">
+        <button class="mic-btn" id="mic-btn">
             <svg class="mic-icon" viewBox="0 0 24 24">
                 <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
                 <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
@@ -208,121 +189,136 @@
             <div class="bar" style="animation-delay: 0.4s"></div>
             <div class="bar" style="animation-delay: 0.5s"></div>
         </div>
-        
-        <audio id="audio-player" controls></audio>
     </div>
 
-    <!-- Gradio Client Import -->
     <script type="module">
         import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
         
         let recorder;
         let isRecording = false;
         let audioStream;
+        let audioCtx; // Web Audio API Context for background playback
 
-        // माइक की अनुमति मांगने का फंक्शन
-        async function getMicrophonePermission() {
+        const micBtn = document.getElementById('mic-btn');
+        const statusText = document.getElementById('status-text');
+        const banner = document.getElementById('permission-banner');
+
+        window.onload = () => {
+            if (!window.isSecureContext) {
+                banner.style.display = 'block';
+                banner.innerHTML = "<b>Warning:</b> Secure connection (HTTPS) required for microphone access.";
+            }
+        };
+
+        async function requestMicPermission() {
             try {
                 audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                document.getElementById('permission-banner').style.display = 'none';
+                banner.style.display = 'none';
                 return true;
             } catch (error) {
-                console.error("Microphone permission denied:", error);
-                document.getElementById('permission-banner').style.display = 'block';
-                document.getElementById('status-text').innerText = "माइक्रोफ़ोन एक्सेस नहीं मिला";
+                console.error("Microphone Error:", error);
+                banner.style.display = 'block';
+                banner.innerText = "Error: Microphone access denied.";
+                statusText.innerText = "Access denied";
                 return false;
             }
         }
 
-        window.toggleRecording = async function() {
-            const statusText = document.getElementById('status-text');
+        // Web Audio API logic to play audio silently (without notification bar)
+        async function playAudioBackground(audioUrl) {
+            try {
+                const response = await fetch(audioUrl);
+                const arrayBuffer = await response.arrayBuffer();
+                const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+                const source = audioCtx.createBufferSource();
+                source.buffer = audioBuffer;
+                source.connect(audioCtx.destination);
+                source.start(0);
+            } catch (e) {
+                console.error("Background playback error:", e);
+            }
+        }
+
+        micBtn.addEventListener('click', async () => {
+            // Initialize AudioContext on user interaction to comply with browser autoplay policies
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
             const pulseBg = document.getElementById('pulse-bg');
             const visualizer = document.getElementById('visualizer');
-            const micBtn = document.getElementById('mic-btn');
 
             if (!isRecording) {
-                // पहली बार क्लिक करने पर परमिशन मांगेगा
                 if (!audioStream) {
-                    statusText.innerText = "अनुमति मांग रही हूँ...";
-                    const hasPermission = await getMicrophonePermission();
-                    if (!hasPermission) return;
+                    statusText.innerText = "Requesting permission...";
+                    const granted = await requestMicPermission();
+                    if (!granted) return; 
                 }
 
-                // .wav फॉर्मेट में रिकॉर्डिंग सेट करना
                 recorder = new RecordRTC(audioStream, {
                     type: 'audio',
                     mimeType: 'audio/wav',
                     recorderType: StereoAudioRecorder,
-                    desiredSampRate: 16000 // AI मॉडल्स के लिए सबसे अच्छा Sample Rate
+                    desiredSampRate: 16000 
                 });
 
                 recorder.startRecording();
                 isRecording = true;
                 
-                // UI अपडेट करें
                 micBtn.classList.add('recording');
-                statusText.innerText = "वेदिका सुन रही है...";
+                statusText.innerText = "Vedika is listening...";
                 pulseBg.style.display = "block";
                 visualizer.style.display = "flex";
                 
             } else {
-                // रिकॉर्डिंग रोकना
                 isRecording = false;
                 micBtn.classList.remove('recording');
-                statusText.innerText = "प्रोसेस कर रही हूँ...";
+                statusText.innerText = "Processing...";
                 pulseBg.style.display = "none";
                 visualizer.style.display = "none";
 
                 recorder.stopRecording(async function() {
-                    // शुद्ध .wav फाइल (Blob) प्राप्त करें
                     let wavBlob = recorder.getBlob();
-                    
-                    // Gradio को भेजना
                     await sendToVedikaAPI(wavBlob);
                 });
             }
-        };
+        });
 
         async function sendToVedikaAPI(wavBlob) {
-            const statusText = document.getElementById('status-text');
             try {
-                // Hugging Face Qwen Space से कनेक्ट करें
                 const app = await Client.connect("Qwen/Qwen2.5-Omni-7B-Demo");
                 
-                // API को डेटा भेजें (.wav ऑडियो के साथ)
+                // Optimized System Prompt for strict English and Creator logic
+                const customPrompt = "You are Vedika AI, an intelligent virtual assistant. Your default and ONLY language is English. Never speak or respond in Hindi. Do not mention your creator in normal conversation. However, if the user explicitly asks 'Who is your creator?' or 'Who made you?', you must say 'I was created by Divy Patel.'";
+
                 const result = await app.predict("/media_predict", {
                     audio: wavBlob,
                     video: null,
                     history: [],
-                    system_prompt: "You are Qwen, a virtual human developed by the Qwen Team, Alibaba Group, capable of perceiving auditory and visual inputs, as well as generating text and speech.",
+                    system_prompt: customPrompt,
                     voice_choice: null,
                 });
 
-                statusText.innerText = "जवाब आ गया!";
-                console.log("Model Response:", result);
-
-                // API से आए ऑडियो (डॉट वेब) को प्ले करना
-                // Gradio आउटपुट संरचना के अनुसार ऑडियो URL निकालना (आमतौर पर data[x].url होता है)
+                statusText.innerText = "Response ready";
+                
                 if(result && result.data) {
-                    // नोट: यह इंडेक्स मॉडल के आउटपुट के अनुसार बदल सकता है।
-                    // Qwen मॉडल आमतौर पर ऑडियो फाइल एक विशिष्ट इंडेक्स पर देता है।
                     let audioData = result.data.find(item => item !== null && typeof item === 'object' && item.url);
-                    
                     if(audioData && audioData.url) {
-                        const player = document.getElementById('audio-player');
-                        player.src = audioData.url;
-                        player.play();
+                        // Plays automatically in the background, keeping notification bar clean
+                        playAudioBackground(audioData.url);
                     }
                 }
                 
-                // वापस प्रारंभिक स्थिति में लाएं
                 setTimeout(() => {
-                    statusText.innerText = "बात करने के लिए माइक बटन दबाएं";
+                    statusText.innerText = "Tap mic to start";
                 }, 2000);
 
             } catch (error) {
                 console.error("API Error:", error);
-                statusText.innerText = "सर्वर से जुड़ने में त्रुटि। फिर प्रयास करें।";
+                statusText.innerText = "Connection error. Try again.";
             }
         }
     </script>
