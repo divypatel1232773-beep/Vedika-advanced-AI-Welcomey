@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vedika AI - Live Omni</title>
+    
+    <!-- RecordRTC Library (WAV फॉर्मेट के लिए) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/RecordRTC/5.6.2/RecordRTC.min.js"></script>
+    
+    <style>
+        :root {
+            --glass-bg: rgba(20, 20, 35, 0.4);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --accent-glow: #00e5ff;
+            --accent-dark: #0077ff;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #090910 0%, #1a1a2e 100%);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            overflow: hidden;
+        }
+
+        /* उन्नत लिक्विड ग्लास मोरफिस्म कार्ड */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid var(--glass-border);
+            border-radius: 40px;
+            padding: 50px 30px;
+            width: 85%;
+            max-width: 420px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(255, 255, 255, 0.05);
+            position: relative;
+        }
+
+        /* परमिशन बैनर */
+        #permission-banner {
+            background: rgba(255, 0, 0, 0.2);
+            border: 1px solid rgba(255, 0, 0, 0.4);
+            color: #ffb3b3;
+            padding: 10px;
+            border-radius: 15px;
+            font-size: 13px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        /* वेदिका AI लोगो एनिमेशन */
+        .logo-container {
+            position: relative;
+            width: 130px;
+            height: 130px;
+            margin: 0 auto 25px;
+        }
+
+        .logo-circle {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-glow), var(--accent-dark));
+            box-shadow: 0 0 40px rgba(0, 229, 255, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 26px;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            z-index: 2;
+            position: relative;
+        }
+
+        /* लाइव पल्स एनिमेशन */
+        .pulse {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 50%;
+            background: var(--accent-glow);
+            z-index: 1;
+            animation: pulse-wave 1.5s infinite cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes pulse-wave {
+            0% { transform: scale(1); opacity: 0.8; }
+            100% { transform: scale(2.2); opacity: 0; }
+        }
+
+        h2 {
+            margin: 0 0 10px 0;
+            font-weight: 600;
+            letter-spacing: 2px;
+        }
+
+        .status {
+            font-size: 15px;
+            margin-bottom: 35px;
+            color: #b0c4de;
+            min-height: 20px;
+        }
+
+        /* रिकॉर्डिंग बटन */
+        .mic-btn {
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            width: 85px;
+            height: 85px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            outline: none;
+        }
+
+        .mic-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(0, 229, 255, 0.4);
+        }
+
+        .mic-btn:active, .mic-btn.recording {
+            transform: scale(0.92);
+            background: var(--accent-glow);
+            box-shadow: 0 0 30px var(--accent-glow);
+        }
+
+        .mic-icon {
+            width: 35px;
+            height: 35px;
+            fill: #1a1a2e;
+            transition: fill 0.3s;
+        }
+
+        .mic-btn.recording .mic-icon {
+            fill: white;
+        }
+
+        /* विज़ुअलाइज़र */
+        .visualizer {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            height: 40px;
+            margin-top: 25px;
+        }
+
+        .bar {
+            width: 5px;
+            height: 12px;
+            background: var(--accent-glow);
+            border-radius: 3px;
+            animation: wave 0.8s infinite ease-in-out;
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        @keyframes wave {
+            0%, 100% { height: 12px; }
+            50% { height: 35px; }
+        }
+
+        /* ऑडियो प्लेयर छिपा हुआ है */
+        #audio-player {
+            display: none;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="glass-card">
+        <div id="permission-banner">कृपया ब्राउज़र सेटिंग में माइक्रोफ़ोन की अनुमति दें।</div>
+        
+        <div class="logo-container">
+            <div class="pulse" id="pulse-bg" style="display:none;"></div>
+            <div class="logo-circle">VEDIKA</div>
+        </div>
+        
+        <h2>वेदिका AI</h2>
+        <div class="status" id="status-text">बात करने के लिए माइक बटन दबाएं</div>
+
+        <!-- आपका मौजूदा बटन जिसे हमने सुरक्षित रखा है और बेहतर बनाया है -->
+        <button class="mic-btn" id="mic-btn" onclick="toggleRecording()">
+            <svg class="mic-icon" viewBox="0 0 24 24">
+                <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+                <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+            </svg>
+        </button>
+
+        <div class="visualizer" id="visualizer" style="display:none;">
+            <div class="bar" style="animation-delay: 0.1s"></div>
+            <div class="bar" style="animation-delay: 0.2s"></div>
+            <div class="bar" style="animation-delay: 0.3s"></div>
+            <div class="bar" style="animation-delay: 0.4s"></div>
+            <div class="bar" style="animation-delay: 0.5s"></div>
+        </div>
+        
+        <audio id="audio-player" controls></audio>
+    </div>
+
+    <!-- Gradio Client Import -->
+    <script type="module">
+        import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
+        
+        let recorder;
+        let isRecording = false;
+        let audioStream;
+
+        // माइक की अनुमति मांगने का फंक्शन
+        async function getMicrophonePermission() {
+            try {
+                audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                document.getElementById('permission-banner').style.display = 'none';
+                return true;
+            } catch (error) {
+                console.error("Microphone permission denied:", error);
+                document.getElementById('permission-banner').style.display = 'block';
+                document.getElementById('status-text').innerText = "माइक्रोफ़ोन एक्सेस नहीं मिला";
+                return false;
+            }
+        }
+
+        window.toggleRecording = async function() {
+            const statusText = document.getElementById('status-text');
+            const pulseBg = document.getElementById('pulse-bg');
+            const visualizer = document.getElementById('visualizer');
+            const micBtn = document.getElementById('mic-btn');
+
+            if (!isRecording) {
+                // पहली बार क्लिक करने पर परमिशन मांगेगा
+                if (!audioStream) {
+                    statusText.innerText = "अनुमति मांग रही हूँ...";
+                    const hasPermission = await getMicrophonePermission();
+                    if (!hasPermission) return;
+                }
+
+                // .wav फॉर्मेट में रिकॉर्डिंग सेट करना
+                recorder = new RecordRTC(audioStream, {
+                    type: 'audio',
+                    mimeType: 'audio/wav',
+                    recorderType: StereoAudioRecorder,
+                    desiredSampRate: 16000 // AI मॉडल्स के लिए सबसे अच्छा Sample Rate
+                });
+
+                recorder.startRecording();
+                isRecording = true;
+                
+                // UI अपडेट करें
+                micBtn.classList.add('recording');
+                statusText.innerText = "वेदिका सुन रही है...";
+                pulseBg.style.display = "block";
+                visualizer.style.display = "flex";
+                
+            } else {
+                // रिकॉर्डिंग रोकना
+                isRecording = false;
+                micBtn.classList.remove('recording');
+                statusText.innerText = "प्रोसेस कर रही हूँ...";
+                pulseBg.style.display = "none";
+                visualizer.style.display = "none";
+
+                recorder.stopRecording(async function() {
+                    // शुद्ध .wav फाइल (Blob) प्राप्त करें
+                    let wavBlob = recorder.getBlob();
+                    
+                    // Gradio को भेजना
+                    await sendToVedikaAPI(wavBlob);
+                });
+            }
+        };
+
+        async function sendToVedikaAPI(wavBlob) {
+            const statusText = document.getElementById('status-text');
+            try {
+                // Hugging Face Qwen Space से कनेक्ट करें
+                const app = await Client.connect("Qwen/Qwen2.5-Omni-7B-Demo");
+                
+                // API को डेटा भेजें (.wav ऑडियो के साथ)
+                const result = await app.predict("/media_predict", {
+                    audio: wavBlob,
+                    video: null,
+                    history: [],
+                    system_prompt: "You are Qwen, a virtual human developed by the Qwen Team, Alibaba Group, capable of perceiving auditory and visual inputs, as well as generating text and speech.",
+                    voice_choice: null,
+                });
+
+                statusText.innerText = "जवाब आ गया!";
+                console.log("Model Response:", result);
+
+                // API से आए ऑडियो (डॉट वेब) को प्ले करना
+                // Gradio आउटपुट संरचना के अनुसार ऑडियो URL निकालना (आमतौर पर data[x].url होता है)
+                if(result && result.data) {
+                    // नोट: यह इंडेक्स मॉडल के आउटपुट के अनुसार बदल सकता है।
+                    // Qwen मॉडल आमतौर पर ऑडियो फाइल एक विशिष्ट इंडेक्स पर देता है।
+                    let audioData = result.data.find(item => item !== null && typeof item === 'object' && item.url);
+                    
+                    if(audioData && audioData.url) {
+                        const player = document.getElementById('audio-player');
+                        player.src = audioData.url;
+                        player.play();
+                    }
+                }
+                
+                // वापस प्रारंभिक स्थिति में लाएं
+                setTimeout(() => {
+                    statusText.innerText = "बात करने के लिए माइक बटन दबाएं";
+                }, 2000);
+
+            } catch (error) {
+                console.error("API Error:", error);
+                statusText.innerText = "सर्वर से जुड़ने में त्रुटि। फिर प्रयास करें।";
+            }
+        }
+    </script>
+</body>
+</html>
