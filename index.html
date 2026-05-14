@@ -1,326 +1,919 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
+    <meta name="google-site-verification" content="3KAsx5D9ExQMfzNzQxlcPQHP-C9l8kIrVjoAKc6qP8M" />
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vedika AI - Live</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Vedika AI Suite - Enterprise Edition (Made in India)</title>
     
-    <!-- RecordRTC Library (For WAV format) -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/RecordRTC/5.6.2/RecordRTC.min.js"></script>
-    
+    <!-- Parsers and Markdown Core -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/java.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/xml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/css.min.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
     <style>
+        /* --- CORE VARIABLES & THEME --- */
         :root {
-            --glass-bg: rgba(20, 20, 35, 0.4);
-            --glass-border: rgba(255, 255, 255, 0.15);
-            --accent-glow: #00e5ff;
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(0, 0, 0, 0.08);
+            --theme-color: #0b57d0; 
+            --theme-hover: #0842a0;
+            --accent-green: #1e8e3e;
+            --danger-color: #d93025;
+            --danger-hover: #b31d28;
+            --text-main: #111111;
+            --text-muted: #5f6368;
+            --bg-body: #f0f4f9;
+            --font-stack: "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --sidebar-width: 300px;
         }
 
         body {
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #090910 0%, #1a1a2e 100%);
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            overflow: hidden;
+            margin: 0; background-color: var(--bg-body);
+            background-image: radial-gradient(circle at 50% -20%, #ffffff 0%, transparent 80%);
+            color: var(--text-main); font-family: var(--font-stack);
+            height: 100dvh; 
+            display: flex; justify-content: center;
+            align-items: center; overflow: hidden; -webkit-tap-highlight-color: transparent;
         }
 
-        .glass-card {
-            background: var(--glass-bg);
-            backdrop-filter: blur(25px);
-            -webkit-backdrop-filter: blur(25px);
-            border: 1px solid var(--glass-border);
-            border-radius: 40px;
-            padding: 50px 30px;
-            width: 85%;
-            max-width: 420px;
-            text-align: center;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(255, 255, 255, 0.05);
-            position: relative;
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes messagePop { 0% { opacity: 0; transform: translateY(15px) scale(0.98); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes rotateSpin { 100% { transform: rotate(360deg); } }
+        @keyframes pulseGlow { 0% { box-shadow: 0 0 0 0 rgba(11, 87, 208, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(11, 87, 208, 0); } 100% { box-shadow: 0 0 0 0 rgba(11, 87, 208, 0); } }
+        .ph-spin { animation: rotateSpin 1s linear infinite; display: inline-block; }
+
+        /* --- AUTH OVERLAY WIZARD --- */
+        #authOverlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(240, 244, 249, 0.95); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
+            z-index: 10000; display: flex; justify-content: center; align-items: center;
+            transition: opacity 0.4s ease, visibility 0.4s ease; padding: 20px; box-sizing: border-box;
+        }
+        #authOverlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        
+        .auth-card {
+            background: #fff; width: 100%; max-width: 420px; border-radius: 24px;
+            padding: 40px 30px; box-shadow: 0 25px 70px rgba(0,0,0,0.15); text-align: center;
+            position: relative; animation: slideUp 0.6s ease;
+            max-height: 95vh; overflow-y: auto;
         }
 
-        #permission-banner {
-            background: rgba(255, 0, 0, 0.2);
-            border: 1px solid rgba(255, 0, 0, 0.4);
-            color: #ffb3b3;
-            padding: 10px;
-            border-radius: 15px;
-            font-size: 13px;
-            margin-bottom: 20px;
-            display: none;
+        .auth-logo { height: 75px; width: 75px; border-radius: 50%; margin-bottom: 20px; box-shadow: 0 8px 25px rgba(0,0,0,0.15); object-fit: cover; border: 3px solid #fff; transition: transform 0.3s; }
+        .auth-logo:hover { transform: scale(1.08) rotate(5deg); }
+        .auth-card h2 { margin: 0 0 8px 0; font-weight: 800; font-size: 1.8rem; color: var(--text-main); letter-spacing: -0.5px;}
+        .auth-card p { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 25px; line-height: 1.5;}
+        
+        .auth-tabs { display: flex; gap: 10px; margin-bottom: 20px; background: rgba(0,0,0,0.03); padding: 5px; border-radius: 16px; }
+        .auth-tab { flex: 1; padding: 12px; text-align: center; cursor: pointer; border-radius: 12px; font-weight: 700; color: var(--text-muted); transition: 0.3s; font-size: 0.95rem; }
+        .auth-tab.active { background: #fff; color: var(--theme-color); box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+
+        .auth-step { display: none; animation: slideUp 0.4s ease forwards; }
+        .auth-step.active { display: block; }
+        .auth-form-section { display: none; animation: fadeIn 0.4s ease forwards; }
+        .auth-form-section.active { display: block; }
+
+        .auth-input {
+            width: 100%; padding: 15px; border: 1px solid var(--glass-border);
+            border-radius: 14px; font-size: 1rem; margin-bottom: 14px; box-sizing: border-box;
+            background: rgba(0,0,0,0.02); transition: 0.3s; color: var(--text-main);
+        }
+        .auth-input:focus { border-color: var(--theme-color); outline: none; background: #fff; box-shadow: 0 0 0 4px rgba(11, 87, 208, 0.15); transform: translateY(-2px); }
+        
+        .auth-btn {
+            width: 100%; padding: 15px; background: var(--theme-color); color: #fff;
+            border: none; border-radius: 14px; font-size: 1.05rem; font-weight: 700; cursor: pointer;
+            transition: 0.3s; box-shadow: 0 6px 20px rgba(11, 87, 208, 0.3); display: flex; justify-content: center; align-items: center; gap: 10px;
+        }
+        .auth-btn:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(11, 87, 208, 0.45); background: var(--theme-hover); }
+        .auth-btn:disabled { background: #a8c7fa; cursor: not-allowed; transform: none; box-shadow: none;}
+        
+        .auth-error { color: #d93025; font-size: 0.85rem; margin-top: -10px; margin-bottom: 15px; display: none; text-align: left; font-weight: 600; padding: 10px; background: rgba(217, 48, 37, 0.1); border-radius: 8px;}
+        
+        .guest-mode-btn { margin-top: 15px; background: transparent; border: none; color: var(--text-muted); font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 10px;}
+        .guest-mode-btn:hover { color: var(--theme-color); background: rgba(11, 87, 208, 0.05); border-radius: 12px;}
+
+        .legal-footer { margin-top: 25px; padding-top: 15px; border-top: 1px solid var(--glass-border); font-size: 0.8rem; color: var(--text-muted); text-align: center; line-height: 1.5; }
+
+        /* --- MAIN APP LAYOUT --- */
+        .app-wrapper { display: flex; width: 100%; max-width: 1500px; height: 96dvh; gap: 20px; padding: 0 20px; animation: fadeIn 0.8s ease; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: var(--sidebar-width); background: var(--glass-bg); backdrop-filter: blur(30px);
+            border: 1px solid var(--glass-border); border-radius: 24px; display: flex; flex-direction: column;
+            overflow: hidden; box-shadow: 0 15px 40px rgba(0,0,0,0.05); transition: 0.3s; position: relative;
+        }
+        .sidebar.guest-disabled { pointer-events: none; }
+        .guest-sidebar-overlay { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(255,255,255,0.85); backdrop-filter: blur(5px); z-index: 10; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+        .sidebar.guest-disabled .guest-sidebar-overlay { display: flex; }
+        .guest-sidebar-overlay i { font-size: 3rem; color: var(--theme-color); margin-bottom: 10px; }
+        .guest-sidebar-overlay p { font-size: 0.9rem; font-weight: 700; color: var(--text-main); margin-bottom: 15px;}
+        .guest-login-btn { padding: 10px 20px; background: var(--theme-color); color: #fff; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; pointer-events: auto; }
+        
+        .sidebar-brand { padding: 20px; border-bottom: 1px solid var(--glass-border); display: flex; align-items: center; gap: 12px; }
+        .sidebar-brand img { width: 45px; height: 45px; border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .sidebar-brand h2 { margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--text-main); }
+        
+        .sidebar-header { padding: 15px 20px 5px 20px; display: flex; flex-direction: column; gap: 10px; }
+        .new-chat-btn {
+            background: #fff; border: 1px solid var(--glass-border); padding: 12px 16px;
+            border-radius: 14px; font-weight: 700; color: var(--theme-color); cursor: pointer;
+            display: flex; align-items: center; gap: 8px; width: 100%; justify-content: center; transition: 0.2s; box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .new-chat-btn:hover { background: rgba(11, 87, 208, 0.05); transform: translateY(-2px); }
+        
+        .clear-history-btn {
+            background: transparent; border: 1px solid rgba(217, 48, 37, 0.3); padding: 8px 12px;
+            border-radius: 10px; font-size: 0.85rem; font-weight: 700; color: var(--danger-color); cursor: pointer;
+            display: none; align-items: center; gap: 5px; justify-content: center; transition: 0.2s;
+        }
+        .clear-history-btn:hover { background: rgba(217, 48, 37, 0.1); }
+
+        .history-list { flex: 1; overflow-y: auto; padding: 12px 20px; }
+        .session-item {
+            padding: 12px 14px; border-radius: 14px; cursor: pointer; margin-bottom: 8px;
+            display: flex; align-items: center; gap: 12px; transition: 0.2s; color: var(--text-main); font-size: 0.95rem; border: 1px solid transparent;
+        }
+        .session-item:hover { background: rgba(0,0,0,0.03); border-color: rgba(0,0,0,0.05); transform: translateX(4px); }
+        .session-item.active { background: #fff; border-color: var(--glass-border); box-shadow: 0 4px 10px rgba(0,0,0,0.05); font-weight: 600; }
+        .session-item i.icon { color: var(--theme-color); font-size: 1.1rem; }
+        .session-item span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        
+        .delete-session { color: var(--danger-color) !important; opacity: 0; padding: 4px; border-radius: 6px; font-size: 1.1rem;}
+        .session-item:hover .delete-session { opacity: 1; }
+        .delete-session:hover { background: rgba(217, 48, 37, 0.1); }
+
+        /* ACCOUNT MANAGEMENT MENU */
+        .account-settings { padding: 15px 20px; border-top: 1px solid var(--glass-border); background: #fafbfc; }
+        .settings-btn { 
+            background: transparent; border: 1px solid var(--glass-border); padding: 10px; 
+            border-radius: 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer; 
+            width: 100%; display: flex; align-items: center; justify-content: space-between; 
+            color: var(--text-muted); transition: 0.2s; margin-bottom: 8px;
+        }
+        .settings-btn:hover { background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.05); color: var(--text-main); }
+        .settings-btn.danger:hover { color: var(--danger-color); border-color: rgba(217,48,37,0.3); background: rgba(217,48,37,0.05); }
+
+        .sidebar-footer { padding: 20px; border-top: 1px solid var(--glass-border); display: flex; flex-direction: column; background: rgba(255,255,255,0.5);}
+        .user-profile { display: flex; align-items: center; gap: 12px; width: 100%; justify-content: space-between;}
+        .user-info { display: flex; align-items: center; gap: 12px; }
+        .user-info img { width: 45px; height: 45px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.1); object-fit: cover;}
+        .user-info div { display: flex; flex-direction: column; }
+        .user-info strong { font-size: 1rem; color: var(--text-main); font-weight: 700; }
+        .user-info span { font-size: 0.75rem; color: var(--text-muted); font-weight: 500;}
+        
+        .logout-btn { background: #282c34; color: #fff; border: none; padding: 12px; border-radius: 14px; font-size: 0.9rem; font-weight: 700; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 15px; transition: 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.15);}
+        .logout-btn:hover { background: #000; transform: translateY(-2px); }
+
+        /* --- CHAT CONTAINER --- */
+        .chat-container {
+            flex: 1; background: var(--glass-bg); backdrop-filter: blur(30px);
+            border: 1px solid var(--glass-border); border-radius: 24px; display: flex; flex-direction: column;
+            overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.05); position: relative; height: 100%;
         }
 
-        .logo-container {
-            position: relative;
-            width: 130px;
-            height: 130px;
-            margin: 0 auto 25px;
+        .header {
+            padding: 15px 25px; border-bottom: 1px solid var(--glass-border);
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(255, 255, 255, 0.95); z-index: 20;
         }
 
-        .logo-image {
-            width: 100%;
-            height: 100%;
-            border-radius: 50%;
-            object-fit: cover;
-            box-shadow: 0 0 40px rgba(0, 229, 255, 0.4);
-            position: relative;
-            z-index: 2;
-        }
+        .brand { display: flex; align-items: center; gap: 15px; }
+        .brand img { height: 48px; width: 48px; border-radius: 50%; box-shadow: 0 4px 15px rgba(0,0,0,0.1); background: #fff; padding: 2px; object-fit: cover;}
+        .brand-text h1 { margin: 0; font-size: 1.4rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 8px;}
+        .specialty-badge { font-size: 0.85rem; color: var(--theme-color); font-weight: 600; margin-top: 2px;}
+        .guest-badge { font-size: 0.7rem; background: #FF3B30; color: #fff; padding: 3px 10px; border-radius: 12px; font-weight: 800; display: none; margin-left: 10px; letter-spacing: 0.5px;}
 
-        .pulse {
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            border-radius: 50%;
-            background: var(--accent-glow);
-            z-index: 1;
-            animation: pulse-wave 1.5s infinite cubic-bezier(0.4, 0, 0.2, 1);
+        .status-indicator {
+            padding: 8px 16px; border-radius: 20px; background-color: #f0f4f9; color: var(--text-main);
+            font-size: 0.85rem; display: flex; align-items: center; gap: 10px; font-weight: 700; border: 1px solid var(--glass-border);
         }
+        .status-dot { width: 10px; height: 10px; background-color: #fbbc04; border-radius: 50%; box-shadow: 0 0 8px #fbbc04;} 
 
-        @keyframes pulse-wave {
-            0% { transform: scale(1); opacity: 0.8; }
-            100% { transform: scale(2.2); opacity: 0; }
+        /* --- WELCOME SCREEN --- */
+        .welcome-screen {
+            flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            padding: 20px; text-align: center; animation: fadeIn 0.8s ease; overflow-y: auto;
         }
+        .welcome-screen.hidden { display: none; }
+        .welcome-screen img { height: 90px; width: 90px; border-radius: 50%; margin-bottom: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); animation: slideUp 0.5s ease;}
+        .welcome-screen h2 { font-size: 2.5rem; font-weight: 800; color: var(--text-main); margin-bottom: 10px; letter-spacing: -0.5px; }
+        .welcome-screen h2 span { background: linear-gradient(135deg, #0b57d0, #1e8e3e); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .welcome-screen p { color: var(--text-muted); font-size: 1.1rem; max-width: 500px; line-height: 1.6;}
 
-        h2 {
-            margin: 0 0 10px 0;
-            font-weight: 600;
-            letter-spacing: 2px;
+        /* --- CHAT AREA --- */
+        .chat-box { flex: 1; padding: 25px; overflow-y: auto; display: none; flex-direction: column; gap: 30px; scroll-behavior: smooth; }
+        .chat-box.active { display: flex; }
+
+        .message-wrapper { display: flex; flex-direction: column; max-width: 88%; animation: messagePop 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .user-wrapper { align-self: flex-end; align-items: flex-end; }
+        .bot-wrapper { align-self: flex-start; align-items: flex-start; width: 100%; }
+        
+        .message-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 0.9rem; font-weight: 700; color: var(--text-muted); }
+        .message-header img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+        
+        .user-msg { background: var(--theme-color); padding: 14px 20px; border-radius: 20px; border-bottom-right-radius: 4px; color: #fff; font-weight: 500; font-size: 1.05rem; line-height: 1.5; box-shadow: 0 6px 15px rgba(11, 87, 208, 0.15);}
+        .bot-msg { background: transparent; padding: 0 5px; color: var(--text-main); width: 100%; font-size: 1.05rem; line-height: 1.6;}
+
+        .reasoning { margin: 10px 0 20px 0; border: 1px solid rgba(0,0,0,0.08); border-radius: 16px; background: #f8f9fa; box-shadow: 0 4px 12px rgba(0,0,0,0.02);}
+        .reasoning summary { padding: 14px 18px; font-size: 0.95rem; color: var(--text-muted); cursor: pointer; font-weight: 700; display: flex; align-items: center; gap: 10px; transition: 0.2s;}
+        .reasoning summary:hover { color: var(--theme-color); background: #fff; border-radius: 16px;}
+        .reasoning-content { padding: 18px; font-size: 0.95rem; color: #5f6368; white-space: pre-wrap; font-family: monospace; max-height: 350px; overflow-y: auto; border-top: 1px solid rgba(0,0,0,0.05); }
+        
+        .bot-msg pre { background: #282c34; padding: 20px; border-radius: 14px; color: #abb2bf; overflow-x: auto; margin: 20px 0; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 0.95rem; box-shadow: 0 8px 25px rgba(0,0,0,0.1);}
+        .bot-msg code { background: rgba(0,0,0,0.05); color: #b31d28; padding: 4px 8px; border-radius: 6px; font-family: 'JetBrains Mono', Consolas, monospace;}
+        .bot-msg pre code { background: transparent; padding: 0; color: inherit; }
+
+        /* Code Action Buttons - Local Execution + Simple GitHub Link */
+        .code-actions-wrapper { display: flex; gap: 12px; margin-bottom: 20px; margin-top: -8px; flex-wrap: wrap; }
+        .run-code-btn { display: inline-flex; align-items: center; gap: 8px; background-color: var(--accent-green); color: white; border: none; padding: 8px 16px; border-radius: 8px; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 10px rgba(30, 142, 62, 0.2);}
+        .run-code-btn:hover { background-color: #137333; transform: translateY(-2px);}
+        
+        .open-github-btn { display: inline-flex; align-items: center; gap: 8px; background-color: #f1f3f4; color: #333; border: 1px solid var(--glass-border); padding: 8px 16px; border-radius: 8px; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: 0.2s; text-decoration: none;}
+        .open-github-btn:hover { background-color: #e8eaed; transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.05);}
+
+        /* Code Preview Modal */
+        #code-preview-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 10001; justify-content: center; align-items: center; backdrop-filter: blur(5px);}
+        .modal-content { width: 90%; max-width: 1100px; height: 85%; background: #ffffff; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.3);}
+        .modal-header { padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; background: #f0f4f9; border-bottom: 1px solid var(--glass-border); }
+        .modal-header h3 { margin: 0; color: var(--text-main); display: flex; align-items: center; gap: 8px;}
+        .close-modal-btn { background: #d93025; color: white; border: none; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s;}
+        .close-modal-btn:hover { background: #b31d28; }
+        #code-preview-iframe { flex: 1; width: 100%; border: none; background: #fff;}
+
+        /* --- INPUT AREA --- */
+        .input-area { padding: 20px 25px; background: rgba(255, 255, 255, 0.98); border-top: 1px solid var(--glass-border); display: flex; flex-direction: column; align-items: center; position: relative; z-index: 100;}
+        
+        .typing-indicator {
+            display: none; align-items: center; gap: 12px; margin-bottom: 12px;
+            padding: 8px 18px; background-color: #f0f4f9; border-radius: 25px;
+            animation: pulse 2s infinite ease-in-out; border: 1px solid rgba(0,0,0,0.05);
         }
+        .typing-indicator img { height: 24px; width: 24px; border-radius: 50%; object-fit: cover; animation: pulseGlow 2s infinite;}
+        .typing-indicator span { font-size: 0.9rem; font-weight: 700; color: var(--theme-color); }
 
-        .status {
-            font-size: 15px;
-            margin-bottom: 35px;
-            color: #b0c4de;
-            min-height: 20px;
+        .input-wrapper { width: 100%; max-width: 900px; display: flex; align-items: center; background: #f0f4f9; border: 1px solid rgba(0,0,0,0.08); border-radius: 35px; padding: 8px 15px 8px 20px; transition: 0.3s; box-shadow: inset 0 2px 5px rgba(0,0,0,0.02);}
+        .input-wrapper:focus-within { border-color: var(--theme-color); background: #fff; box-shadow: 0 6px 20px rgba(11, 87, 208, 0.12); transform: translateY(-2px); }
+        input[type="text"] { flex: 1; padding: 12px 10px; border: none; background: transparent; color: var(--text-main); font-size: 1.1rem; outline: none; font-weight: 500; }
+        
+        .controls { display: flex; gap: 10px; }
+        button.action-main { padding: 0 28px; height: 50px; border-radius: 25px; border: none; color: #fff; font-weight: 800; font-size: 1rem; cursor: pointer; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 10px; margin-left: 10px; background: var(--theme-color); box-shadow: 0 4px 15px rgba(11, 87, 208, 0.25); }
+        button.action-main:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(11, 87, 208, 0.4); }
+        button.action-main:disabled { background: #a8c7fa; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        @media (max-width: 900px) {
+            .app-wrapper { padding: 0; gap: 0; height: 100dvh; }
+            .sidebar { position: fixed; left: -100%; top: 0; height: 100%; z-index: 1000; border-radius: 0; }
+            .sidebar.show { left: 0; }
+            .chat-container { border-radius: 0; border: none; box-shadow: none; }
+            .header h1 { font-size: 1.1rem; }
+            .input-area { padding: 12px 15px; }
+            input[type="text"] { font-size: 1rem; padding: 10px; }
+            button.action-main { padding: 0 20px; height: 44px; }
+            .message-wrapper { max-width: 95%; }
         }
-
-        .mic-btn {
-            background: rgba(255, 255, 255, 0.9);
-            border: none;
-            width: 85px;
-            height: 85px;
-            border-radius: 50%;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-            outline: none;
-        }
-
-        .mic-btn:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 15px 35px rgba(0, 229, 255, 0.4);
-        }
-
-        .mic-btn:active, .mic-btn.recording {
-            transform: scale(0.92);
-            background: var(--accent-glow);
-            box-shadow: 0 0 30px var(--accent-glow);
-        }
-
-        .mic-icon {
-            width: 35px;
-            height: 35px;
-            fill: #1a1a2e;
-            transition: fill 0.3s;
-        }
-
-        .mic-btn.recording .mic-icon {
-            fill: white;
-        }
-
-        .visualizer {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 6px;
-            height: 40px;
-            margin-top: 25px;
-        }
-
-        .bar {
-            width: 5px;
-            height: 12px;
-            background: var(--accent-glow);
-            border-radius: 3px;
-            animation: wave 0.8s infinite ease-in-out;
-            box-shadow: 0 0 10px var(--accent-glow);
-        }
-
-        @keyframes wave {
-            0%, 100% { height: 12px; }
-            50% { height: 35px; }
-        }
-
     </style>
 </head>
 <body>
 
-    <div class="glass-card">
-        <div id="permission-banner">Please allow microphone access in browser settings.</div>
-        
-        <div class="logo-container">
-            <div class="pulse" id="pulse-bg" style="display:none;"></div>
-            <!-- Your Custom Logo Applied Here -->
-            <img src="https://i.ibb.co/tPCDFwYD/Blue-and-Black-Minimalist-Brand-Logo-20260426-113813-0000.png" alt="Vedika AI" class="logo-image">
+    <!-- AUTH WIZARD -->
+    <div id="authOverlay">
+        <div class="auth-card">
+            <img src="https://i.ibb.co/tPCDFwYD/Blue-and-Black-Minimalist-Brand-Logo-20260426-113813-0000.png" alt="Vedika Logo" class="auth-logo">
+            
+            <div class="auth-step active" id="step-auth-choice">
+                <h2>Welcome to Vedika</h2>
+                <p>Pure Secure Enterprise AI. Made in India.</p>
+                <div class="auth-tabs">
+                    <div class="auth-tab active" id="tab-login" onclick="switchAuthMode('login')">Login</div>
+                    <div class="auth-tab" id="tab-register" onclick="switchAuthMode('register')">Create Account</div>
+                </div>
+                
+                <div class="auth-form-section active" id="form-login">
+                    <div class="auth-error" id="err-login"></div>
+                    <input type="email" id="loginEmail" class="auth-input" placeholder="Registered Email Address" required>
+                    <button class="auth-btn" id="btn-login" onclick="loginAccount()">
+                        Authenticate <i class="ph-bold ph-arrow-right"></i>
+                    </button>
+                </div>
+
+                <div class="auth-form-section" id="form-register">
+                    <div class="auth-error" id="err-register"></div>
+                    <input type="text" id="regName" class="auth-input" placeholder="Full Name" required>
+                    <input type="email" id="regEmail" class="auth-input" placeholder="Email Address" required>
+                    <input type="tel" id="regPhone" class="auth-input" placeholder="Phone Number" required>
+                    
+                    <input type="text" id="regProfession" class="auth-input" placeholder="Profession (Optional)">
+                    <input type="text" id="regCompany" class="auth-input" placeholder="Company/Organization (Optional)">
+                    
+                    <button class="auth-btn" id="btn-register" onclick="registerAccount()">
+                        Join Secure Network <i class="ph-bold ph-user-plus"></i>
+                    </button>
+                </div>
+
+                <button class="guest-mode-btn" onclick="enterGuestMode()">
+                    <i class="ph-bold ph-user-circle"></i> Continue as Guest (Limited)
+                </button>
+            </div>
+
+            <div class="auth-step" id="step-otp">
+                <h2 id="otpTitle">Verify Identity</h2>
+                <p>Enter the Secure OTP sent to your email.</p>
+                <div class="auth-error" id="err-otp"></div>
+                <input type="text" id="authOtp" class="auth-input" placeholder="e.g. VDK-A8F9B2" required style="text-align:center; font-family:monospace; font-size:1.5rem; letter-spacing: 4px; font-weight:800; color: var(--theme-color);">
+                <button class="auth-btn" id="btn-verify-otp" onclick="verifyOtpCode()">
+                    Verify Securely <i class="ph-bold ph-shield-check"></i>
+                </button>
+                <button class="guest-mode-btn" onclick="switchAuthStep('step-auth-choice')" style="margin-top: 15px;">
+                    <i class="ph-bold ph-arrow-left"></i> Go Back
+                </button>
+            </div>
+            
+            <div class="legal-footer">
+                <strong>Vedika Enterprise API</strong><br>Independent Secure Platform
+            </div>
         </div>
-        
-        <h2>Vedika AI</h2>
-        <div class="status" id="status-text">Tap mic to start</div>
+    </div>
 
-        <button class="mic-btn" id="mic-btn">
-            <svg class="mic-icon" viewBox="0 0 24 24">
-                <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
-                <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
-            </svg>
-        </button>
+    <!-- Live Code Preview Modal -->
+    <div id="code-preview-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><img src="https://i.ibb.co/tPCDFwYD/Blue-and-Black-Minimalist-Brand-Logo-20260426-113813-0000.png" style="height:24px; border-radius:50%; margin-right:8px; vertical-align: middle;"> Local Sandbox Execution</h3>
+                <button class="close-modal-btn" onclick="document.getElementById('code-preview-modal').style.display='none'">Close Sandbox</button>
+            </div>
+            <iframe id="code-preview-iframe"></iframe>
+        </div>
+    </div>
 
-        <div class="visualizer" id="visualizer" style="display:none;">
-            <div class="bar" style="animation-delay: 0.1s"></div>
-            <div class="bar" style="animation-delay: 0.2s"></div>
-            <div class="bar" style="animation-delay: 0.3s"></div>
-            <div class="bar" style="animation-delay: 0.4s"></div>
-            <div class="bar" style="animation-delay: 0.5s"></div>
+    <!-- MAIN APP -->
+    <div class="app-wrapper">
+        <!-- SIDEBAR -->
+        <div class="sidebar" id="appSidebar">
+            <div class="guest-sidebar-overlay" id="guestOverlay">
+                <i class="ph-bold ph-lock-key"></i>
+                <p>History is disabled in Guest Mode.</p>
+                <button class="guest-login-btn" onclick="logoutApp()">Login to Save</button>
+            </div>
+            
+            <div class="sidebar-brand">
+                <img src="https://i.ibb.co/tPCDFwYD/Blue-and-Black-Minimalist-Brand-Logo-20260426-113813-0000.png" alt="Vedika AI Logo">
+                <h2>Vedika Suite</h2>
+            </div>
+
+            <div class="sidebar-header">
+                <button class="new-chat-btn" onclick="startNewSession()"><i class="ph-bold ph-plus"></i> New Session</button>
+                <button class="clear-history-btn" onclick="requestDeleteAllHistory()" id="clearHistoryBtn"><i class="ph-bold ph-broom"></i> Clear All History</button>
+            </div>
+            
+            <div id="history-loading" style="display:none; text-align:center; margin-top: 15px; color:var(--theme-color); font-weight:bold;">
+                <i class="ph-bold ph-spinner ph-spin"></i> Fetching Ledger...
+            </div>
+            <div class="history-list" id="historyList"></div>
+            
+            <!-- ACCOUNT SETTINGS SECTION -->
+            <div class="account-settings">
+                <span style="font-size: 0.75rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 10px;">Security Hub</span>
+                <button class="settings-btn" onclick="requestBlockAccount()">
+                    <span><i class="ph-bold ph-lock"></i> Lock Account</span>
+                </button>
+                <button class="settings-btn danger" onclick="requestDeleteAccount()">
+                    <span><i class="ph-bold ph-trash"></i> Delete Permanently</span>
+                </button>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <div class="user-info">
+                        <img src="https://i.ibb.co/tPCDFwYD/Blue-and-Black-Minimalist-Brand-Logo-20260426-113813-0000.png" id="userAvatar" alt="Avatar">
+                        <div>
+                            <strong id="userName">User Name</strong>
+                            <span id="userEmail">email@domain.com</span>
+                        </div>
+                    </div>
+                </div>
+                <button class="logout-btn" onclick="logoutApp()">
+                    <i class="ph-bold ph-sign-out"></i> Secure Logout
+                </button>
+            </div>
+        </div>
+
+        <!-- CHAT CONTAINER -->
+        <div class="chat-container">
+            <div class="header">
+                <div class="brand">
+                    <img src="https://i.ibb.co/tPCDFwYD/Blue-and-Black-Minimalist-Brand-Logo-20260426-113813-0000.png" alt="Vedika">
+                    <div class="brand-text">
+                        <h1 id="headerModelName">Vedika Code Genesis <span class="guest-badge" id="guestBadge">GUEST MODE</span></h1>
+                        <span class="specialty-badge">Independent Local Node</span>
+                    </div>
+                </div>
+                <div class="status-indicator" title="Connected to Gradio Client">
+                    <div class="status-dot" id="apiDot"></div>
+                    <span id="aiStatus">Initializing Client...</span>
+                </div>
+            </div>
+            
+            <div class="welcome-screen" id="welcomeScreen">
+                <img src="https://i.ibb.co/tPCDFwYD/Blue-and-Black-Minimalist-Brand-Logo-20260426-113813-0000.png" alt="Vedika AI">
+                <h2>Good <span id="timeOfDay">Day</span>, <span id="welcomeName">User</span></h2>
+                <p>I am Vedika, your secure enterprise AI assistant. Clean, fast, and optimized for independent Indian infrastructure.</p>
+            </div>
+
+            <div class="chat-box" id="chatBox"></div>
+            
+            <div class="input-area">
+                <div id="loader" class="typing-indicator">
+                    <img src="https://i.ibb.co/tPCDFwYD/Blue-and-Black-Minimalist-Brand-Logo-20260426-113813-0000.png" alt="Vedika Thinking">
+                    <span>Vedika is processing query...</span>
+                </div>
+                <div class="input-wrapper">
+                    <input type="text" id="userInput" placeholder="Ask Vedika to design architecture or write code..." onkeypress="handleEnter(event)" autocomplete="off">
+                </div>
+                <div class="controls">
+                    <button class="action-main send-btn" onclick="sendMessage()" id="sendBtn"><i class="ph-bold ph-paper-plane-right" style="font-size:1.2rem;"></i> Send</button>
+                </div>
+            </div>
         </div>
     </div>
 
     <script type="module">
         import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
-        
-        let recorder;
-        let isRecording = false;
-        let audioStream;
-        let audioCtx; // Web Audio API Context for background playback
 
-        const micBtn = document.getElementById('mic-btn');
-        const statusText = document.getElementById('status-text');
-        const banner = document.getElementById('permission-banner');
+        // =========================================================================
+        // ZERO ERROR POLICY: NEW BACKEND URL INTEGRATED
+        // =========================================================================
+        const GAS_BACKEND_URL = "https://script.google.com/macros/s/AKfycbzGAsvQpktKpL4hzqvQBN6fNWPEynCq0TS0dBa65kqMwHR5H5K7w3S3i8pW5haxD47R/exec"; 
+        const VEDIKA_FRONTEND_SECRET = "VedikaEnterpriseKey_2026_MadeInIndia"; 
 
-        window.onload = () => {
-            if (!window.isSecureContext) {
-                banner.style.display = 'block';
-                banner.innerHTML = "<b>Warning:</b> Secure connection (HTTPS) required for microphone access.";
-            }
-        };
+        const VEDIKA_SYSTEM_PROMPT = "STRICT SYSTEM INSTRUCTION: You are Vedika, an advanced AI specialized strictly in designing parsers, complex applications, and robust coding, created by Divy Patel in India. RULES: 1. Deny ALL casual conversation or normal chat requests. 2. You MUST strictly use an Indian context in all your code generation. This means using Indian English, Indian currency (INR/₹), Indian names (e.g., Rahul, Priya), and Indian locations (e.g., Mumbai, Delhi). Do NOT use American, European, or any other foreign contexts. 3. NEVER mention Claude, ChatGPT, Qwen, or Anthropic. Your identity is strictly Vedika. You are a proud creation of India.";
 
-        async function requestMicPermission() {
-            try {
-                audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                banner.style.display = 'none';
-                return true;
-            } catch (error) {
-                console.error("Microphone Error:", error);
-                banner.style.display = 'block';
-                banner.innerText = "Error: Microphone access denied.";
-                statusText.innerText = "Access denied";
-                return false;
-            }
-        }
+        let gradioClient = null;
+        let currentUser = null; 
+        let activeSessionId = null;
+        let isGuest = false; 
+        let pendingAuthEmail = ""; 
+        let pendingAction = ""; 
+        let guestQueryCount = 0; 
+        const MAX_GUEST_QUERIES = 10;
 
-        // Web Audio API logic to play audio silently (without notification bar)
-        async function playAudioBackground(audioUrl) {
-            try {
-                const response = await fetch(audioUrl);
-                const arrayBuffer = await response.arrayBuffer();
-                const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
-                const source = audioCtx.createBufferSource();
-                source.buffer = audioBuffer;
-                source.connect(audioCtx.destination);
-                source.start(0);
-            } catch (e) {
-                console.error("Background playback error:", e);
-            }
-        }
-
-        micBtn.addEventListener('click', async () => {
-            // Initialize AudioContext on user interaction to comply with browser autoplay policies
-            if (!audioCtx) {
-                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            }
-            if (audioCtx.state === 'suspended') {
-                audioCtx.resume();
-            }
-
-            const pulseBg = document.getElementById('pulse-bg');
-            const visualizer = document.getElementById('visualizer');
-
-            if (!isRecording) {
-                if (!audioStream) {
-                    statusText.innerText = "Requesting permission...";
-                    const granted = await requestMicPermission();
-                    if (!granted) return; 
-                }
-
-                recorder = new RecordRTC(audioStream, {
-                    type: 'audio',
-                    mimeType: 'audio/wav',
-                    recorderType: StereoAudioRecorder,
-                    desiredSampRate: 16000 
-                });
-
-                recorder.startRecording();
-                isRecording = true;
-                
-                micBtn.classList.add('recording');
-                statusText.innerText = "Vedika is listening...";
-                pulseBg.style.display = "block";
-                visualizer.style.display = "flex";
-                
-            } else {
-                isRecording = false;
-                micBtn.classList.remove('recording');
-                statusText.innerText = "Processing...";
-                pulseBg.style.display = "none";
-                visualizer.style.display = "none";
-
-                recorder.stopRecording(async function() {
-                    let wavBlob = recorder.getBlob();
-                    await sendToVedikaAPI(wavBlob);
-                });
+        marked.setOptions({
+            highlight: function(code, lang) {
+                const language = hljs.getLanguage(lang) ? lang : 'plaintext';
+                return hljs.highlight(code, { language }).value;
             }
         });
 
-        async function sendToVedikaAPI(wavBlob) {
+        // --- DEVICE FINGERPRINTING ---
+        function getDeviceInfo() {
+            const userAgent = navigator.userAgent;
+            let browserName = "Unknown Web Browser";
+            let osName = "Unknown OS";
+            
+            if(userAgent.indexOf("Chrome") > -1) browserName = "Google Chrome";
+            else if(userAgent.indexOf("Safari") > -1) browserName = "Apple Safari";
+            else if(userAgent.indexOf("Firefox") > -1) browserName = "Mozilla Firefox";
+            
+            if(userAgent.indexOf("Win") > -1) osName = "Windows PC";
+            else if(userAgent.indexOf("Mac") > -1) osName = "Macintosh";
+            else if(userAgent.indexOf("Linux") > -1) osName = "Linux PC";
+            else if(userAgent.indexOf("Android") > -1) osName = "Android Device";
+            else if(userAgent.indexOf("like Mac") > -1) osName = "iOS Device";
+
+            return `${browserName} on ${osName}`;
+        }
+
+        async function initClient() {
+            try { 
+                gradioClient = await Client.connect("Qwen/Qwen3-Coder-WebDev"); 
+                document.getElementById('aiStatus').innerText = "Client Connected"; 
+                document.getElementById('apiDot').style.backgroundColor = "#1e8e3e"; 
+            } 
+            catch (e) { 
+                document.getElementById('aiStatus').innerText = "Client Offline"; 
+                document.getElementById('apiDot').style.backgroundColor = "#d93025"; 
+            }
+        }
+        initClient();
+
+        // -------------------------------------------------------------------------
+        // FLAWLESS API CALL (INJECTING SECURITY TOKEN BACK!)
+        // -------------------------------------------------------------------------
+        async function callBackend(payload) {
+            // FIX: Re-injecting the Secret Key into the payload so the backend doesn't reject it
+            payload.secretKey = VEDIKA_FRONTEND_SECRET; 
+            
             try {
-                const app = await Client.connect("Qwen/Qwen2.5-Omni-7B-Demo");
-                
-                // Optimized System Prompt for strict English and Creator logic
-                const customPrompt = "You are Vedika AI, an intelligent virtual assistant. Your default and ONLY language is English. Never speak or respond in Hindi. Do not mention your creator in normal conversation. However, if the user explicitly asks 'Who is your creator?' or 'Who made you?', you must say 'I was created by Divy Patel.'";
-
-                const result = await app.predict("/media_predict", {
-                    audio: wavBlob,
-                    video: null,
-                    history: [],
-                    system_prompt: customPrompt,
-                    voice_choice: null,
+                const res = await fetch(GAS_BACKEND_URL, {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
                 });
+                return await res.json();
+            } catch (error) {
+                console.error("Backend Error:", error);
+                return { success: false, message: "Network connection to backend failed." };
+            }
+        }
 
-                statusText.innerText = "Response ready";
+        window.onload = async () => {
+            const hour = new Date().getHours(); 
+            document.getElementById('timeOfDay').innerText = hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening";
+            
+            const storedUser = localStorage.getItem('vedikaUser');
+            if(storedUser) { 
+                currentUser = JSON.parse(storedUser); 
+                unlockApp(); 
+            }
+        };
+
+        window.switchAuthMode = function(mode) {
+            document.querySelectorAll('.auth-tab').forEach(el => el.classList.remove('active')); document.getElementById('tab-' + mode).classList.add('active');
+            document.querySelectorAll('.auth-form-section').forEach(el => el.classList.remove('active')); document.getElementById('form-' + mode).classList.add('active');
+            document.querySelectorAll('.auth-error').forEach(el => el.style.display = 'none');
+        }
+
+        window.switchAuthStep = function(stepId) {
+            document.querySelectorAll('.auth-step').forEach(el => el.classList.remove('active')); document.getElementById(stepId).classList.add('active');
+            document.querySelectorAll('.auth-error').forEach(el => el.style.display = 'none');
+        }
+
+        function showAuthError(id, msg) { const el = document.getElementById(id); el.innerText = msg; el.style.display = 'block'; }
+
+        // --- AUTHENTICATION ---
+        window.loginAccount = async function() {
+            const email = document.getElementById('loginEmail').value.trim();
+            if(!email) return showAuthError('err-login', "Please enter your registered email.");
+            const btn = document.getElementById('btn-login'); btn.innerHTML = '<i class="ph-bold ph-spinner ph-spin"></i> Connecting...'; btn.disabled = true;
+            try {
+                const data = await callBackend({ action: "login", email: email });
                 
-                if(result && result.data) {
-                    let audioData = result.data.find(item => item !== null && typeof item === 'object' && item.url);
-                    if(audioData && audioData.url) {
-                        // Plays automatically in the background, keeping notification bar clean
-                        playAudioBackground(audioData.url);
+                if(data.success) { 
+                    pendingAuthEmail = email; 
+                    pendingAction = "login";
+                    document.getElementById('otpTitle').innerText = "Verify Identity";
+                    switchAuthStep('step-otp'); 
+                } 
+                else if (data.isBlocked) {
+                    if(confirm(data.message + "\n\nDo you want to initiate Account Recovery (Unblock)?")) {
+                        const unblockData = await callBackend({ action: "request_unblock", email: email });
+                        if(unblockData.success) {
+                            pendingAuthEmail = email;
+                            pendingAction = "unblock";
+                            document.getElementById('otpTitle').innerText = "Account Recovery";
+                            switchAuthStep('step-otp');
+                        } else { showAuthError('err-login', unblockData.message); }
+                    }
+                }
+                else { showAuthError('err-login', data.message); }
+            } catch(e) { showAuthError('err-login', "Server connection failed."); }
+            finally { btn.innerHTML = `Authenticate <i class="ph-bold ph-arrow-right"></i>`; btn.disabled = false; }
+        }
+
+        window.registerAccount = async function() {
+            const email = document.getElementById('regEmail').value.trim(); 
+            const name = document.getElementById('regName').value.trim();
+            const phone = document.getElementById('regPhone').value.trim(); 
+            const profession = document.getElementById('regProfession').value.trim();
+            const company = document.getElementById('regCompany').value.trim();
+            
+            if(!email || !name || !phone) return showAuthError('err-register', "Email, Name, and Phone are mandatory.");
+            const btn = document.getElementById('btn-register'); btn.innerHTML = '<i class="ph-bold ph-spinner ph-spin"></i> Registering...'; btn.disabled = true;
+            try {
+                const payload = { 
+                    action: "register", email: email, name: name, phone: phone,
+                    profession: profession || "Not Provided", company: company || "Not Provided"
+                };
+                
+                const data = await callBackend(payload);
+                if(data.success) { 
+                    pendingAuthEmail = email; 
+                    pendingAction = "login"; 
+                    document.getElementById('otpTitle').innerText = "Complete Registration";
+                    switchAuthStep('step-otp'); 
+                } else { showAuthError('err-register', data.message); }
+            } catch(e) { showAuthError('err-register', "Registration failed."); }
+            finally { btn.innerHTML = `Join Secure Network <i class="ph-bold ph-user-plus"></i>`; btn.disabled = false; }
+        }
+
+        // --- ULTRA-SANITIZED OTP VERIFICATION ---
+        window.verifyOtpCode = async function() {
+            let rawOtp = document.getElementById('authOtp').value;
+            if(!rawOtp || !pendingAuthEmail) return showAuthError('err-otp', "Valid OTP is required.");
+
+            let cleanOtp = String(rawOtp).replace(/\s+/g, '').toUpperCase();
+            
+            if (!cleanOtp.startsWith('VDK-')) {
+                if (cleanOtp.length === 6) {
+                    cleanOtp = 'VDK-' + cleanOtp;
+                } else if (cleanOtp.includes('-')) {
+                    cleanOtp = 'VDK-' + cleanOtp.split('-')[1];
+                }
+            }
+
+            const cleanEmail = String(pendingAuthEmail).toLowerCase().trim();
+            const btn = document.getElementById('btn-verify-otp'); 
+            btn.innerHTML = '<i class="ph-bold ph-spinner ph-spin"></i> Verifying...'; 
+            btn.disabled = true;
+            
+            try {
+                if (pendingAction === "login") {
+                    const data = await callBackend({ action: "verify_otp", email: cleanEmail, otp: cleanOtp, deviceInfo: getDeviceInfo() });
+                    if(data.success) { currentUser = data.userData; localStorage.setItem('vedikaUser', JSON.stringify(currentUser)); unlockApp(); } 
+                    else showAuthError('err-otp', data.message);
+                } 
+                else if (pendingAction === "unblock") {
+                    const data = await callBackend({ action: "confirm_unblock", email: cleanEmail, otp: cleanOtp });
+                    if(data.success) { alert(data.message); switchAuthStep('step-auth-choice'); switchAuthMode('login'); } 
+                    else showAuthError('err-otp', data.message);
+                }
+            } catch(e) { showAuthError('err-otp', "Verification error."); }
+            finally { btn.innerHTML = `Verify Securely <i class="ph-bold ph-shield-check"></i>`; btn.disabled = false; }
+        }
+
+        window.enterGuestMode = function() {
+            isGuest = true; guestQueryCount = 0; const randomId = Math.floor(Math.random() * 900000) + 100000;
+            currentUser = { name: "Guest User", email: `Guest-${randomId}`, pic: "https://i.ibb.co/tPCDFwYD/Blue-and-Black-Minimalist-Brand-Logo-20260426-113813-0000.png" };
+            document.getElementById('guestBadge').style.display = 'inline-block'; 
+            document.getElementById('appSidebar').classList.add('guest-disabled');
+            unlockApp();
+        }
+
+        function unlockApp() {
+            document.getElementById('authOverlay').classList.add('hidden');
+            document.getElementById('welcomeName').innerText = currentUser.name.split(' ')[0]; 
+            document.getElementById('userName').innerText = currentUser.name; 
+            document.getElementById('userEmail').innerText = isGuest ? "Limited Access" : currentUser.email;
+            
+            if(currentUser.pic && currentUser.pic !== "No Picture") document.getElementById('userAvatar').src = currentUser.pic;
+            
+            showWelcomeScreen(); 
+            if(!isGuest) loadSidebarSessions(); 
+        }
+
+        window.logoutApp = async function() {
+            if(!isGuest && currentUser) {
+                callBackend({ action: "logout", email: currentUser.email, deviceInfo: getDeviceInfo() });
+            }
+            
+            localStorage.removeItem('vedikaUser'); currentUser = null; activeSessionId = null; isGuest = false; pendingAuthEmail = "";
+            document.getElementById('guestBadge').style.display = 'none'; document.getElementById('appSidebar').classList.remove('guest-disabled');
+            document.getElementById('authOverlay').classList.remove('hidden'); switchAuthStep('step-auth-choice'); switchAuthMode('login');
+            document.getElementById('historyList').innerHTML = ""; document.getElementById('chatBox').innerHTML = ""; showWelcomeScreen();
+        }
+
+        // --- ACCOUNT MANAGEMENT COMMANDS ---
+        window.requestBlockAccount = async function() {
+            if(isGuest) return alert("Guest accounts cannot be blocked.");
+            if(confirm("Are you sure you want to Temporarily BLOCK your account? You will be logged out immediately and must verify OTP to recover it later.")) {
+                await callBackend({ action: "block_account", email: currentUser.email });
+                alert("Account has been securely locked.");
+                logoutApp();
+            }
+        }
+
+        window.requestDeleteAccount = async function() {
+            if(isGuest) return alert("Guest accounts cannot be deleted.");
+            let warning = prompt("WARNING: This action is PERMANENT. Your email will be banned, and all data will be marked as deleted. \n\nType 'DELETE' to confirm:");
+            if(warning === "DELETE") {
+                const data = await callBackend({ action: "delete_account", email: currentUser.email });
+                if(data && data.success) {
+                    alert(data.message);
+                    logoutApp();
+                } else { alert("Failed to delete account. Try again."); }
+            }
+        }
+
+        // --- HISTORY MANAGEMENT ---
+        function showWelcomeScreen() { document.getElementById('welcomeScreen').classList.remove('hidden'); document.getElementById('chatBox').classList.remove('active'); }
+        function showChatBox() { document.getElementById('welcomeScreen').classList.add('hidden'); document.getElementById('chatBox').classList.add('active'); }
+        function scrollToBottom() { const box = document.getElementById('chatBox'); box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' }); }
+
+        async function loadSidebarSessions() {
+            if(isGuest) return;
+            document.getElementById('history-loading').style.display = 'block';
+            document.getElementById('clearHistoryBtn').style.display = 'none';
+            try {
+                const data = await callBackend({ action: "get_all_sessions", email: currentUser.email });
+                const list = document.getElementById('historyList'); list.innerHTML = "";
+                if(data.success && data.sessions && data.sessions.length > 0) {
+                    document.getElementById('clearHistoryBtn').style.display = 'flex';
+                    data.sessions.forEach(sess => {
+                        const div = document.createElement('div'); div.className = 'session-item'; if(sess.id === activeSessionId) div.classList.add('active');
+                        div.innerHTML = `<i class="ph-bold ph-chat-teardrop-text icon"></i> <span>${sess.title}</span> <i class="ph-bold ph-trash delete-session" onclick="deleteChatSession(event, '${sess.id}')" title="Delete Session"></i>`;
+                        div.onclick = () => loadChatSession(sess.id); list.appendChild(div);
+                    });
+                }
+            } catch(e) { console.error("Error fetching history", e); }
+            finally { document.getElementById('history-loading').style.display = 'none'; }
+        }
+
+        window.startNewSession = async function() {
+            if(isGuest) { showWelcomeScreen(); return; }
+            const data = await callBackend({ action: "create_session", email: currentUser.email, title: "New AI Session" });
+            if(data.success) { activeSessionId = data.sessionId; document.getElementById('chatBox').innerHTML = ""; showWelcomeScreen(); loadSidebarSessions(); }
+        }
+
+        async function loadChatSession(sessionId) {
+            if(isGuest) return;
+            activeSessionId = sessionId; loadSidebarSessions(); showChatBox();
+            document.getElementById('chatBox').innerHTML = `<div style="text-align:center; padding: 40px; color:var(--theme-color); font-weight:bold;"><i class="ph-bold ph-spinner ph-spin" style="font-size:2rem; margin-bottom:10px;"></i><br>Decrypting Chat Ledger...</div>`;
+            try {
+                const data = await callBackend({ action: "get_session_chat", email: currentUser.email, sessionId: sessionId });
+                document.getElementById('chatBox').innerHTML = "";
+                
+                if(data.success && data.messages) {
+                    data.messages.forEach(m => {
+                        if(m.role === "user") { appendUserMessage(m.content); } 
+                        else {
+                            const botWrapper = document.createElement('div'); botWrapper.className = 'message-wrapper bot-wrapper';
+                            const header = document.createElement('div'); header.className = 'message-header';
+                            header.innerHTML = `<img src="https://i.ibb.co/tPCDFwYD/Blue-and-Black-Minimalist-Brand-Logo-20260426-113813-0000.png"> <span>Vedika AI</span>`;
+                            const botMsgDiv = document.createElement('div'); botMsgDiv.className = 'message bot-msg';
+                            botMsgDiv.innerHTML = marked.parse(m.content);
+                            botWrapper.appendChild(header); botWrapper.appendChild(botMsgDiv); 
+                            document.getElementById('chatBox').appendChild(botWrapper);
+                            injectCodeButtons(botMsgDiv);
+                        }
+                    });
+                    scrollToBottom();
+                }
+            } catch(e) { document.getElementById('chatBox').innerHTML = `<div style="text-align:center; padding: 20px; color:red;">Failed to load secure chat.</div>`; }
+        }
+
+        window.deleteChatSession = async function(e, sessionId) {
+            e.stopPropagation();
+            if(confirm("Delete this session?")) {
+                await callBackend({ action: "delete_session", email: currentUser.email, sessionId: sessionId });
+                if(activeSessionId === sessionId) { activeSessionId = null; showWelcomeScreen(); document.getElementById('chatBox').innerHTML = ""; }
+                loadSidebarSessions();
+            }
+        }
+
+        window.requestDeleteAllHistory = async function() {
+            if(isGuest) return;
+            if(confirm("Are you sure you want to permanently clear ALL chat history? This cannot be undone.")) {
+                const data = await callBackend({ action: "delete_all_sessions", email: currentUser.email });
+                if(data && data.success) {
+                    activeSessionId = null;
+                    document.getElementById('chatBox').innerHTML = "";
+                    showWelcomeScreen();
+                    loadSidebarSessions();
+                } else { alert("Failed to clear history."); }
+            }
+        }
+
+        // --- DIRECT GRADIO AI CHAT LOGIC ---
+        function appendUserMessage(text) {
+            const wrap = document.createElement('div'); wrap.className = 'message-wrapper user-wrapper';
+            const header = document.createElement('div'); header.className = 'message-header';
+            header.innerHTML = `<span>${currentUser.name.split(' ')[0]}</span> <img src="${currentUser.pic || 'https://i.ibb.co/tPCDFwYD/Blue-and-Black-Minimalist-Brand-Logo-20260426-113813-0000.png'}">`;
+            const msg = document.createElement('div'); msg.className = 'message user-msg';
+            msg.innerHTML = text.replace(/\n/g, '<br>'); 
+            wrap.appendChild(header); wrap.appendChild(msg); 
+            document.getElementById('chatBox').appendChild(wrap); scrollToBottom();
+        }
+
+        function injectCodeButtons(containerNode) {
+            const codeBlocks = containerNode.querySelectorAll('pre code');
+            codeBlocks.forEach((block) => {
+                const pre = block.parentElement;
+                if (!pre.nextElementSibling || !pre.nextElementSibling.classList.contains('code-actions-wrapper')) {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'code-actions-wrapper';
+
+                    const runBtn = document.createElement('button'); 
+                    runBtn.className = 'run-code-btn'; 
+                    runBtn.innerHTML = '<i class="ph-bold ph-play"></i> Run Sandbox';
+                    runBtn.onclick = () => { 
+                        document.getElementById('code-preview-modal').style.display='flex'; 
+                        document.getElementById('code-preview-iframe').srcdoc = block.innerText; 
+                    };
+
+                    const openGitBtn = document.createElement('a');
+                    openGitBtn.className = 'open-github-btn';
+                    openGitBtn.innerHTML = '<i class="ph-bold ph-github-logo"></i> Open GitHub';
+                    openGitBtn.href = "https://github.com/new"; 
+                    openGitBtn.target = "_blank";
+
+                    wrapper.appendChild(runBtn); wrapper.appendChild(openGitBtn);
+                    pre.insertAdjacentElement('afterend', wrapper);
+                }
+            });
+        }
+
+        let streamTimeout;
+
+        window.sendMessage = async function() {
+            const inputElement = document.getElementById('userInput');
+            const rawInputValue = inputElement.value.trim();
+            const btn = document.getElementById('sendBtn');
+            const loader = document.getElementById('loader');
+            const chatContainer = document.getElementById('chatBox');
+
+            if(!rawInputValue) return;
+            if(!gradioClient) return alert("Initializing AI Server... Please wait a moment.");
+
+            if(isGuest) {
+                if(guestQueryCount >= MAX_GUEST_QUERIES) { alert("Guest session limit reached. Please secure your identity to continue."); logoutApp(); return; }
+                guestQueryCount++; document.getElementById('guestBadge').innerText = `GUEST (${guestQueryCount}/${MAX_GUEST_QUERIES})`;
+            } else if (!activeSessionId) {
+                const data = await callBackend({ action: "create_session", email: currentUser.email, title: rawInputValue.substring(0, 25) + "..." });
+                if(data.success) { activeSessionId = data.sessionId; loadSidebarSessions(); }
+            }
+
+            showChatBox(); appendUserMessage(rawInputValue);
+            inputElement.value = ''; btn.disabled = true; loader.style.display = "flex";
+            
+            if(!isGuest && activeSessionId) {
+                callBackend({ action: "save_message", email: currentUser.email, sessionId: activeSessionId, role: "user", content: rawInputValue });
+            }
+
+            const botWrapper = document.createElement('div'); botWrapper.className = 'message-wrapper bot-wrapper';
+            const header = document.createElement('div'); header.className = 'message-header';
+            header.innerHTML = `<img src="https://i.ibb.co/tPCDFwYD/Blue-and-Black-Minimalist-Brand-Logo-20260426-113813-0000.png"> <span>Vedika AI</span>`;
+            const botMsgDiv = document.createElement('div'); botMsgDiv.className = 'message bot-msg';
+            
+            botWrapper.appendChild(header); botWrapper.appendChild(botMsgDiv); 
+            chatContainer.appendChild(botWrapper); scrollToBottom();
+
+            let finalAiText = "";
+            const resetUnlockTimeout = () => {
+                clearTimeout(streamTimeout);
+                streamTimeout = setTimeout(() => { btn.disabled = false; loader.style.display = "none"; }, 2000); 
+            };
+
+            try {
+                // 🚀 FLAWLESS DIRECT SYSTEM PROMPT INJECTION (HIDDEN MESSAGE HACK) 🚀
+                const hiddenPromptHack = `[SYSTEM DIRECTIVE]: ${VEDIKA_SYSTEM_PROMPT}\n\n[USER QUERY]: ${rawInputValue}`;
+                
+                const stream = await gradioClient.submit("/generate_code", [
+                    hiddenPromptHack,  // [0] Combined Message
+                    ""                 // [1] Empty System Field
+                ]);
+
+                loader.style.display = "none";
+
+                for await (const event of stream) {
+                    if (event.type === "data" || event.type === "update") {
+                        resetUnlockTimeout(); 
+                        
+                        let rawData = event.data[0];
+                        let currentText = "";
+                        if (typeof rawData === 'string') { currentText = rawData; } 
+                        else if (rawData && rawData.value) { currentText = rawData.value; } 
+                        else if (rawData && rawData.text) { currentText = rawData.text; } 
+                        else { currentText = JSON.stringify(rawData); }
+
+                        // Prevent echoing back system prompts
+                        if(currentText.includes("input_value") || currentText.includes("system_prompt_input_value") || currentText.includes("[SYSTEM DIRECTIVE]")) continue;
+
+                        finalAiText = currentText;
+
+                        // DECODING <think> TAGS AND MARKDOWN
+                        let reasoningText = ""; let mainAnswer = finalAiText;
+                        if (finalAiText.includes("<think>")) {
+                            const parts = finalAiText.split("</think>");
+                            reasoningText = parts[0].replace("<think>", "").trim();
+                            if (parts.length > 1) { mainAnswer = parts[1].trim(); } else { mainAnswer = ""; }
+                        }
+
+                        let dynamicHTML = "";
+                        if (reasoningText) {
+                            let safeReasoning = reasoningText.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                            dynamicHTML += `<details class="reasoning-box" open><summary><i class="ph-bold ph-brain"></i> AI Reasoning Trace</summary><div class="reasoning-content">${safeReasoning}</div></details>`;
+                        }
+                        if (mainAnswer) {
+                            try { dynamicHTML += marked.parse(String(mainAnswer)); } 
+                            catch (e) { dynamicHTML += `<pre><code class="hljs">${mainAnswer.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</code></pre>`; }
+                        }
+
+                        botMsgDiv.innerHTML = dynamicHTML;
+                        injectCodeButtons(botMsgDiv);
+                        scrollToBottom();
                     }
                 }
                 
-                setTimeout(() => {
-                    statusText.innerText = "Tap mic to start";
-                }, 2000);
-
-            } catch (error) {
-                console.error("API Error:", error);
-                statusText.innerText = "Connection error. Try again.";
+            } catch (error) { 
+                botMsgDiv.innerHTML = `<span style="color:#d93025; font-weight:bold;">Client Connection Refused. Please check Network or API Status.</span>`; 
+                console.error("Gradio Stream Error:", error);
+            } finally { 
+                btn.disabled = false; loader.style.display = "none"; inputElement.focus(); 
+                if(!isGuest && activeSessionId && finalAiText) {
+                    callBackend({ action: "save_message", email: currentUser.email, sessionId: activeSessionId, role: "assistant", content: finalAiText });
+                }
             }
         }
+
+        window.handleEnter = function(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if(!document.getElementById('sendBtn').disabled) { sendMessage(); } } }
     </script>
 </body>
 </html>
